@@ -1,0 +1,43 @@
+# Build artefacts
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+*.cache
+*.dll
+*.exe
+*.pdb
+
+# JetBrains Rider / ReSharper
+.idea/
+_ReSharper*/
+*.DotSettings.user
+
+# Visual Studio
+.vs/
+*.VC.db
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.opendb
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tooling
+.tmp/
+TestResults/
+
+# Avalonia
+*.axaml.g.cs
+publish/
