@@ -106,13 +106,17 @@ public sealed class PwdCommand : ICommandHandler
         Task.FromResult(context.Cwd);
 }
 
-public sealed class HelpCommand(CommandRegistry registry) : ICommandHandler
+public sealed class HelpCommand(IServiceProvider services) : ICommandHandler
 {
     public string Name => "help";
     public string Description => "Show available commands.";
 
     public Task<string> ExecuteAsync(TerminalContext context, IReadOnlyList<string> args, CancellationToken ct)
     {
+        // CommandRegistry depends on every ICommandHandler — including this one,
+        // so it cannot be constructor-injected here. Resolving on Execute breaks
+        // the cycle without a deeper Lazy<T> registration.
+        var registry = (CommandRegistry)services.GetService(typeof(CommandRegistry))!;
         var lines = registry.All
             .OrderBy(h => h.Name, StringComparer.Ordinal)
             .Select(h => $"{h.Name,-8} — {h.Description}");
