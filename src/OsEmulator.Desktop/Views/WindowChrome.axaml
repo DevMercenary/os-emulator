@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OsEmulator.ViewModels"
+             xmlns:v="using:OsEmulator.Desktop.Views"
+             x:Class="OsEmulator.Desktop.Views.WindowChrome"
+             Width="520" MinHeight="280">
+
+    <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="8"
+            Background="#0F172A" ClipToBounds="True">
+        <Grid RowDefinitions="32,*">
+            <!-- Title bar -->
+            <Border Grid.Row="0" Background="#1E293B">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Margin="12,0" VerticalAlignment="Center"
+                               Foreground="White">
+                        <Run Text="{Binding Icon}" />
+                        <Run Text=" " />
+                        <Run Text="{Binding Title}" />
+                    </TextBlock>
+                    <Button Grid.Column="1" Content="✕" Margin="0,0,8,0" Padding="8,2"
+                            Background="Transparent" BorderThickness="0" Foreground="White"
+                            Command="{Binding $parent[ItemsControl].DataContext.CloseWindowCommand}"
+                            CommandParameter="{Binding}" />
+                </Grid>
+            </Border>
+
+            <!-- App body -->
+            <ContentControl Grid.Row="1" Content="{Binding}" Margin="0">
+                <ContentControl.DataTemplates>
+                    <DataTemplate DataType="vm:NotepadViewModel">
+                        <v:NotepadView />
+                    </DataTemplate>
+                    <DataTemplate DataType="vm:TerminalViewModel">
+                        <v:TerminalView />
+                    </DataTemplate>
+                    <DataTemplate DataType="vm:FileExplorerViewModel">
+                        <v:FileExplorerView />
+                    </DataTemplate>
+                </ContentControl.DataTemplates>
+            </ContentControl>
+        </Grid>
+    </Border>
+
+</UserControl>

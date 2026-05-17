@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OsEmulator.Apps/OsEmulator.Apps.csproj" />
+    <Project Path="src/OsEmulator.Core/OsEmulator.Core.csproj" />
+    <Project Path="src/OsEmulator.Desktop/OsEmulator.Desktop.csproj" />
+    <Project Path="src/OsEmulator.ViewModels/OsEmulator.ViewModels.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OsEmulator.Tests/OsEmulator.Tests.csproj" />
+  </Folder>
+</Solution>

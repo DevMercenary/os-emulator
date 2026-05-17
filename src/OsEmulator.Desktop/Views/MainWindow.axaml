@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:OsEmulator.ViewModels"
+        xmlns:v="using:OsEmulator.Desktop.Views"
+        x:Class="OsEmulator.Desktop.Views.MainWindow"
+        x:DataType="vm:DesktopViewModel"
+        Title="OS Emulator"
+        Width="1100" Height="700"
+        MinWidth="800" MinHeight="500"
+        Background="{DynamicResource SystemRegionBrush}">
+
+    <Grid RowDefinitions="*,48">
+        <!-- Desktop surface: wallpaper, icons, in-app windows -->
+        <Grid Grid.Row="0">
+            <Border>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Color="#0F1620" Offset="0" />
+                        <GradientStop Color="#1E293B" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <!-- Desktop icons -->
+            <ItemsControl ItemsSource="{Binding Icons}"
+                          HorizontalAlignment="Left" VerticalAlignment="Top"
+                          Margin="24">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Vertical" Spacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:DesktopIcon">
+                        <Button Command="{Binding Command}"
+                                Background="Transparent" BorderThickness="0"
+                                Width="80" Height="80" Padding="4">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+                                <TextBlock Text="{Binding Emoji}" FontSize="36" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding Label}" Foreground="White" FontSize="12"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Window host -->
+            <ItemsControl ItemsSource="{Binding Windows}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <v:WindowChrome Margin="12" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+
+        <!-- Taskbar -->
+        <Border Grid.Row="1" Background="#0B0F1A">
+            <Grid ColumnDefinitions="*,Auto">
+                <ItemsControl Grid.Column="0" ItemsSource="{Binding Windows}" Margin="12,4">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Background="#1F2937" BorderThickness="0" Padding="10,4">
+                                <TextBlock>
+                                    <Run Text="{Binding Icon}" />
+                                    <Run Text=" " />
+                                    <Run Text="{Binding Title}" />
+                                </TextBlock>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ToggleButton Grid.Column="1"
+                              IsChecked="{Binding IsDarkTheme}"
+                              Command="{Binding ToggleThemeCommand}"
+                              Margin="8" Padding="12,4"
+                              Content="🌙 / ☀️" />
+            </Grid>
+        </Border>
+    </Grid>
+
+</Window>

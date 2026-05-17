@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OsEmulator.ViewModels"
+             x:Class="OsEmulator.Desktop.Views.TerminalView"
+             x:DataType="vm:TerminalViewModel">
+
+    <Grid RowDefinitions="*,Auto" Margin="6"
+          Background="#020617">
+        <ScrollViewer Grid.Row="0">
+            <ItemsControl ItemsSource="{Binding Transcript}" Padding="6">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:TerminalLine">
+                        <TextBlock Text="{Binding Text}"
+                                   FontFamily="Cascadia Code, Consolas, monospace"
+                                   Foreground="#E2E8F0"
+                                   TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="6">
+            <TextBlock Grid.Column="0" Text="$" VerticalAlignment="Center"
+                       Foreground="#34D399" Margin="0,0,6,0"
+                       FontFamily="Cascadia Code, Consolas, monospace" />
+            <TextBox Grid.Column="1"
+                     Text="{Binding Input, Mode=TwoWay}"
+                     FontFamily="Cascadia Code, Consolas, monospace"
+                     Background="#0F172A" Foreground="#E2E8F0" BorderThickness="0">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+        </Grid>
+    </Grid>
+
+</UserControl>

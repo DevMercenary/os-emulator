@@ -23,6 +23,9 @@ jobs:
       - name: Restore
         run: dotnet restore
 
+      - name: Format check
+        run: dotnet format ./OsEmulator.slnx --verify-no-changes --no-restore
+
       - name: Build
         run: dotnet build --configuration Release --no-restore
 

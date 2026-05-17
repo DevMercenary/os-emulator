@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OsEmulator.ViewModels"
+             x:Class="OsEmulator.Desktop.Views.FileExplorerView"
+             x:DataType="vm:FileExplorerViewModel">
+
+    <ListBox Name="ItemsList"
+             ItemsSource="{Binding Items}"
+             Background="#0F172A" Foreground="#E2E8F0"
+             Padding="4"
+             DoubleTapped="OnItemDoubleTapped">
+        <ListBox.ItemTemplate>
+            <DataTemplate DataType="vm:FsItem">
+                <TextBlock Text="{Binding Display}"
+                           FontFamily="Cascadia Code, Consolas, monospace" />
+            </DataTemplate>
+        </ListBox.ItemTemplate>
+    </ListBox>
+
+</UserControl>

@@ -15,109 +15,124 @@
 
 ---
 
-Кроссплатформенное desktop-приложение, эмулирующее небольшой «OS shell»: обои, taskbar,
-перетаскиваемые внутренние «окна» и набор игрушечных программ (Notepad, Terminal,
-File Explorer) поверх общей in-memory виртуальной файловой системы. Структура проекта
-осознанно подобрана так, чтобы показать **MVVM**, **dependency injection** и
-**объектно-ориентированный дизайн** в их идиоматичной .NET-форме.
-
-> **Статус:** установлены каркас и документация. Код приложения появится в ближайших коммитах — см. [Roadmap](#roadmap).
+Кроссплатформенное desktop-приложение, эмулирующее «OS shell»: обои, taskbar,
+внутренние «окна» и три игрушечных приложения — Notepad, Terminal и File Explorer —
+поверх общей in-memory виртуальной файловой системы. Проект сознательно выстроен
+как портфолио-витрина **MVVM**, **dependency injection** и идиоматичного **ООП**
+в .NET.
 
 ## Концепция
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
+│ ┌──────────┐ ┌──────────┐ ┌──────────┐                                     │
+│ │ 📝       │ │ 🖥        │ │ 📁       │   иконки рабочего стола            │
+│ │ Notepad  │ │ Terminal │ │ Files    │                                    │
+│ └──────────┘ └──────────┘ └──────────┘                                     │
 │                                                                            │
-│   ┌──────────┐ ┌──────────┐ ┌──────────┐    иконки на «рабочем столе»      │
-│   │ Notepad  │ │ Terminal │ │ Explorer │                                   │
-│   └──────────┘ └──────────┘ └──────────┘                                   │
+│   ┌─────────────────────┐  ┌──────────────────────┐                        │
+│   │ Notepad             │  │ Terminal             │   in-app окна          │
+│   │ /docs/welcome.txt   │  │ /$ ls                │   (DI-resolved VM)     │
+│   │ ...                 │  │ docs/  scripts/      │                        │
+│   └─────────────────────┘  └──────────────────────┘                        │
 │                                                                            │
-│   ┌─────────────────────────────────────────────────┐                      │
-│   │  ┌─────────────┐  ┌──────────────────────┐      │   внутренние окна    │
-│   │  │ Notepad     │  │ Terminal             │      │   (перетаскиваемые,  │
-│   │  │ Hello.txt   │  │ $ ls /docs           │      │    меняют размер)    │
-│   │  │ ...         │  │ Hello.txt            │      │                      │
-│   │  └─────────────┘  └──────────────────────┘      │                      │
-│   └─────────────────────────────────────────────────┘                      │
-│                                                                            │
-│  [Notepad] [Terminal] [Explorer]                          ☀ /🌙      14:32 │  ← taskbar
+│  [📝 Notepad] [🖥 Terminal] [📁 Files]              ☀ /🌙 тема             │  taskbar
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Каждое «приложение» — это просто ViewModel, зарегистрированная в DI-контейнере. Открытие
-приложения говорит `IWindowManager` добавить его в коллекцию `Windows`, которую view
-биндит на шаблонизированный `ItemsControl`. Файлы хранятся в общей `IVirtualFileSystem`,
-поэтому File Explorer видит, что только что сохранил Notepad.
+Каждое игрушечное приложение — это ViewModel, зарегистрированная в DI-контейнере.
+Открытие приложения вызывает `IWindowManager.Open<T>()`, который добавляет
+resolved-VM в observable-коллекцию `Windows` рабочего стола. Avalonia-овский
+`ItemsControl` шаблонизирует каждый VM в `WindowChrome`, чей `DataTemplate`
+матчит конкретный тип VM. Файлы хранятся в общем `IVirtualFileSystem`, поэтому
+File Explorer видит, что только что сохранил Notepad, и автоматически
+перерисовывается по событию изменения.
 
 ## Какие паттерны показаны
 
-| Паттерн / приём                  | Где в коде                                                                  |
-|----------------------------------|------------------------------------------------------------------------------|
-| **MVVM**                         | Views в `OsEmulator.Desktop`, VM в `OsEmulator.ViewModels`. `[ObservableProperty]` + `[RelayCommand]` из CommunityToolkit. |
-| **Dependency Injection**         | `Microsoft.Extensions.Hosting` собирает `IHost` в `App.OnFrameworkInitializationCompleted`. Все VM — ctor-injected. |
-| **Composition root**             | Все регистрации в одном extension-методе `AddOsEmulator`.                   |
-| **Mediator**                     | Cross-VM сообщения через `WeakReferenceMessenger` (Explorer просит Notepad открыть файл). |
-| **Command pattern**              | Команды Terminal — это `ICommandHandler`, регистрируемые в `CommandRegistry`. |
-| **Observer / Reactive**          | VFS выдаёт уведомления об изменениях; Explorer перебинживается сам.         |
-| **Factory**                      | `IWindowFactory` собирает `WindowVm` для любого `IAppViewModel`.            |
-| **OOP base class**               | `AppViewModelBase` даёт Title / Icon / lifecycle каждому «приложению».      |
+| Паттерн / приём                      | Где живёт в коде                                                                |
+|--------------------------------------|---------------------------------------------------------------------------------|
+| **MVVM**                             | `OsEmulator.ViewModels/*` с `[ObservableProperty]` и `[RelayCommand]`           |
+| **Dependency Injection**             | `App.OnFrameworkInitializationCompleted` собирает `IServiceProvider`            |
+| **Composition root**                 | Одна extension `AddOsEmulator()` регистрирует все сервисы                       |
+| **Strategy / Command**               | Команды Terminal — `ICommandHandler`-ы в `CommandRegistry`                      |
+| **Factory / отказ от Service Locator** | `IWindowManager.Open<TApp>()` берёт VM из DI, без статики                      |
+| **Observer / Reactive**              | `IVirtualFileSystem.Changed` событие — Explorer обновляется сам                 |
+| **Discriminated union**              | `VfsChange.{Created, Updated, Deleted}` records                                 |
+| **OOP base class**                   | `AppViewModelBase` даёт `Title`/`Icon`/`OnClosed` каждому приложению            |
+| **Value-object record**              | `FsItem`, `TerminalLine`, `DesktopIcon` — immutable + equatable                 |
+| **Sealed records**                   | Wire / view shapes для безопасности                                             |
+| **Привязка темы**                    | Toggle `IsDarkTheme` → `Application.RequestedThemeVariant`                      |
 
-## Технологический стек
-
-| Слой          | Библиотека                                                                                   |
-|---------------|----------------------------------------------------------------------------------------------|
-| UI            | [Avalonia 11](https://avaloniaui.net/) (Windows / macOS / Linux: X11 + Wayland + Win32)      |
-| MVVM-хелперы  | [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)           |
-| Hosting / DI  | [Microsoft.Extensions.Hosting](https://learn.microsoft.com/dotnet/core/extensions/generic-host) |
-| Логирование   | [Serilog](https://serilog.net/) (Console + File)                                             |
-| Тесты         | [xUnit](https://xunit.net/) + [Avalonia.Headless](https://docs.avaloniaui.net/docs/concepts/headless/) |
-
-## Планируемая структура solution
+## Структура solution
 
 ```
 os-emulator/
 ├── src/
-│   ├── OsEmulator.Desktop/        Avalonia-приложение (Views, Styles, App)
-│   ├── OsEmulator.Core/           Абстракции (IWindowManager, IVirtualFileSystem, …)
-│   ├── OsEmulator.ViewModels/     VM (Desktop, Window, Notepad, Terminal, Explorer)
-│   └── OsEmulator.Apps/           Конкретные «приложения»
-├── tests/
-│   └── OsEmulator.Tests/          xUnit + Avalonia.Headless
-├── Directory.Build.props
-├── .github/workflows/ci.yml
-├── .editorconfig, .gitattributes, .gitignore
-├── LICENSE, README.md, README.ru.md
-└── os-emulator.sln
+│   ├── OsEmulator.Core/        Абстракции (без зависимостей)
+│   │   ├── Apps/IAppViewModel.cs
+│   │   ├── Windows/IWindowManager.cs
+│   │   ├── Vfs/IVirtualFileSystem.cs + VfsNode + VfsChange
+│   │   └── Terminal/ICommandHandler.cs + TerminalContext
+│   ├── OsEmulator.Apps/        Конкретные сервисы
+│   │   ├── Vfs/InMemoryVfs.cs                    дерево + события
+│   │   ├── Windows/WindowManager.cs              z-order + Open<T>() через DI
+│   │   ├── Terminal/CommandRegistry.cs + BuiltInCommands.cs  (ls cd cat echo mkdir rm pwd help)
+│   │   └── ServiceCollectionExtensions.cs        AddOsEmulator() регистрации
+│   ├── OsEmulator.ViewModels/  CommunityToolkit.Mvvm ViewModels
+│   │   ├── AppViewModelBase.cs
+│   │   ├── DesktopViewModel.cs       иконки + окна + переключатель темы
+│   │   ├── NotepadViewModel.cs
+│   │   ├── TerminalViewModel.cs
+│   │   └── FileExplorerViewModel.cs
+│   └── OsEmulator.Desktop/     Avalonia 11 приложение (Views + composition root)
+│       ├── App.axaml + App.axaml.cs   здесь собирается IServiceProvider
+│       ├── Program.cs
+│       └── Views/                MainWindow, WindowChrome, {Notepad,Terminal,FileExplorer}View
+└── tests/
+    └── OsEmulator.Tests/        xUnit + FluentAssertions
 ```
 
 ## Быстрый старт
 
 ```bash
-# после того как код будет закоммичен (см. Roadmap)
 dotnet restore
 dotnet run --project src/OsEmulator.Desktop
+```
+
+Откроется окно с тремя иконками (📝 Notepad, 🖥 Terminal, 📁 Files) и taskbar.
+Клик по иконке открывает приложение — несколько экземпляров допускаются.
+Toggle ☀/🌙 в taskbar переключает тему.
+
+### Команды Terminal
+
+```
+ls [path]      содержимое каталога
+cd [path]      смена каталога (`..` и `/` работают)
+cat <path>     вывести содержимое файла
+echo <args>    вывести аргументы
+mkdir <path>   создать каталог
+rm <path>      удалить файл / пустой каталог
+pwd            текущий каталог
+help           список команд
 ```
 
 ## Разработка
 
 ```bash
-dotnet build --configuration Release
-dotnet test
+dotnet format --verify-no-changes        # проверка стиля
+dotnet build --configuration Release     # сборка
+dotnet test                              # 20 xUnit-тестов
 ```
 
-## Roadmap
+## Технологический стек
 
-Каркас (лицензия, CI, настройки редактора) заложен. Код приложения появляется в
-следующих коммитах:
-
-- [ ] Скелет приложения Avalonia 11 + подключение Generic Host.
-- [ ] `IWindowManager` + перетаскиваемый `WindowChrome` (z-order, minimize / maximize / close).
-- [ ] `IVirtualFileSystem` (in-memory дерево, observable changes).
-- [ ] **Notepad** — открытие / редактирование / сохранение текстов в VFS.
-- [ ] **Terminal** — мини-shell (`ls`, `cd`, `cat`, `echo`, `mkdir`, `rm`, `open`) через Command pattern.
-- [ ] **File Explorer** — TreeView над VFS, double-click открывает Notepad.
-- [ ] Переключение Light / Dark темы.
-- [ ] xUnit-тесты на VFS, парсер Terminal и window manager.
+| Слой          | Библиотека                                                                                     |
+|---------------|------------------------------------------------------------------------------------------------|
+| UI            | [Avalonia 11](https://avaloniaui.net/) (Windows / macOS / Linux)                               |
+| MVVM-хелперы  | [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)             |
+| DI            | [Microsoft.Extensions.DependencyInjection](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection) |
+| Тесты         | [xUnit](https://xunit.net/) + [FluentAssertions](https://fluentassertions.com/)                |
 
 ## Лицензия
 
